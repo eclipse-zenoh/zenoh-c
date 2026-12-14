@@ -315,6 +315,34 @@ void test_serialize_sequence(void) {
     z_drop(z_move(b));
 }
 
+void test_sequence_length_bounds(void) {
+    // The second count equals the number of remaining bytes.
+    const uint8_t valid[] = {0, 2, 41, 42};
+    z_owned_bytes_t bytes;
+    assert(z_bytes_copy_from_buf(&bytes, valid, sizeof(valid)) == Z_OK);
+    ze_deserializer_t de = ze_deserializer_from_bytes(z_loan(bytes));
+    size_t len = 42;
+    assert(ze_deserializer_deserialize_sequence_length(&de, &len) == Z_OK);
+    assert(len == 0);
+    assert(ze_deserializer_deserialize_sequence_length(&de, &len) == Z_OK);
+    assert(len == 2);
+    uint8_t item;
+    assert(ze_deserializer_deserialize_uint8(&de, &item) == Z_OK && item == 41);
+    assert(ze_deserializer_deserialize_uint8(&de, &item) == Z_OK && item == 42);
+    assert(ze_deserializer_is_done(&de));
+    z_drop(z_move(bytes));
+
+    // Reject a count of two before consuming the single available item.
+    const uint8_t truncated[] = {2, 42};
+    assert(z_bytes_copy_from_buf(&bytes, truncated, sizeof(truncated)) == Z_OK);
+    de = ze_deserializer_from_bytes(z_loan(bytes));
+    assert(ze_deserializer_deserialize_sequence_length(&de, &len) == Z_EDESERIALIZE);
+    assert(len == 0);
+    assert(ze_deserializer_deserialize_uint8(&de, &item) == Z_OK && item == 42);
+    assert(ze_deserializer_is_done(&de));
+    z_drop(z_move(bytes));
+}
+
 int main(void) {
     test_reader_seek();
     test_reader_read();
@@ -325,4 +353,5 @@ int main(void) {
     test_slices();
     test_serialize_simple();
     test_serialize_sequence();
+    test_sequence_length_bounds();
 }
