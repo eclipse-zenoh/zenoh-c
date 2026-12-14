@@ -830,9 +830,9 @@ pub extern "C" fn ze_deserializer_deserialize_string(
     }
 }
 
-/// @brief Initiates serialization of a sequence of multiple elements.
+/// @brief Writes the length prefix of a sequence.
 /// @param this_: A serializer instance.
-/// @param len: Length of the sequence. Could be read during deserialization using `ze_deserializer_deserialize_sequence_length`.
+/// @param len: Number of items to write. Each item must encode to at least one byte.
 #[no_mangle]
 pub extern "C" fn ze_serializer_serialize_sequence_length(
     this: &mut ze_loaned_serializer_t,
@@ -842,18 +842,19 @@ pub extern "C" fn ze_serializer_serialize_sequence_length(
     result::Z_OK
 }
 
-/// @brief Initiates deserialization of a sequence of multiple elements.
-/// @param this_: A serializer instance.
-/// @param len:  pointer where the length of the sequence (previously passed via `z_bytes_writer_serialize_sequence_begin`) will be written.
-/// @return 0 in case of success, negative error code otherwise.
+/// @brief Reads a sequence length and checks that at least one byte remains per item.
+/// The caller must still check each item when deserializing it.
+/// @param this_: A deserializer instance.
+/// @param len: Receives the number of items on success or zero on failure.
+/// @return `Z_OK` on success or `Z_EDESERIALIZE` if the length is invalid or exceeds the remaining bytes.
 #[no_mangle]
 pub extern "C" fn ze_deserializer_deserialize_sequence_length(
     this: &mut ze_deserializer_t,
     len: &mut usize,
 ) -> z_result_t {
-    match this.as_rust_type_mut().deserialize::<VarInt<usize>>() {
-        Ok(l) => {
-            *len = l.0;
+    match this.as_rust_type_mut().sequence_len() {
+        Ok(n) => {
+            *len = n;
             result::Z_OK
         }
         Err(e) => {

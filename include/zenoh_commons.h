@@ -7792,10 +7792,11 @@ ZENOHC_API
 z_result_t ze_deserializer_deserialize_int8(struct ze_deserializer_t *this_,
                                             int8_t *dst);
 /**
- * @brief Initiates deserialization of a sequence of multiple elements.
- * @param this_: A serializer instance.
- * @param len:  pointer where the length of the sequence (previously passed via `z_bytes_writer_serialize_sequence_begin`) will be written.
- * @return 0 in case of success, negative error code otherwise.
+ * @brief Reads a sequence length and checks that at least one byte remains per item.
+ * The caller must still check each item when deserializing it.
+ * @param this_: A deserializer instance.
+ * @param len: Receives the number of items on success or zero on failure.
+ * @return `Z_OK` on success or `Z_EDESERIALIZE` if the length is invalid or exceeds the remaining bytes.
  */
 ZENOHC_API
 z_result_t ze_deserializer_deserialize_sequence_length(struct ze_deserializer_t *this_,
@@ -8190,9 +8191,9 @@ ZENOHC_API
 z_result_t ze_serializer_serialize_int8(struct ze_loaned_serializer_t *this_,
                                         int8_t val);
 /**
- * @brief Initiates serialization of a sequence of multiple elements.
+ * @brief Writes the length prefix of a sequence.
  * @param this_: A serializer instance.
- * @param len: Length of the sequence. Could be read during deserialization using `ze_deserializer_deserialize_sequence_length`.
+ * @param len: Number of items to write. Each item must encode to at least one byte.
  */
 ZENOHC_API
 z_result_t ze_serializer_serialize_sequence_length(struct ze_loaned_serializer_t *this_,
